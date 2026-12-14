@@ -1,0 +1,52 @@
+{% extends "admin/_layout.html" %}
+{% block title %}Faculty Profile — LabMate{% endblock %}
+
+{% block admin_content %}
+<h1 class="h3 fw-bold mb-4">Faculty Profile</h1>
+
+<form method="POST" class="lm-card p-4" style="max-width: 40rem;">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+  <div class="mb-3">
+    <label class="form-label small fw-semibold">Full Name</label>
+    <input type="text" name="name" class="form-control" value="{{ user.name }}" required />
+  </div>
+  <div class="mb-3">
+    <label class="form-label small fw-semibold">Email</label>
+    <input type="email" class="form-control" value="{{ user.email }}" disabled />
+  </div>
+  <div class="row g-3 mb-3">
+    <div class="col-md-6">
+      <label class="form-label small fw-semibold">Department</label>
+      <select name="department" class="form-select">
+        {% for d in all_departments %}
+          <option value="{{ d.name }}" {% if user.department == d.name %}selected{% endif %}>{{ d.name }}</option>
+        {% endfor %}
+        {% if user.department and user.department not in (all_departments | map(attribute='name') | list) %}
+          <option value="{{ user.department }}" selected>{{ user.department }}</option>
+        {% endif %}
+      </select>
+    </div>
+    <div class="col-md-6">
+      <label class="form-label small fw-semibold">Designation</label>
+      <input type="text" name="designation" class="form-control" value="{{ user.designation or '' }}" placeholder="e.g. Associate Professor" />
+    </div>
+  </div>
+  <div class="mb-4">
+    <label class="form-label small fw-semibold">Bio / Office Hours</label>
+    <textarea name="bio" rows="3" class="form-control">{{ user.bio or '' }}</textarea>
+  </div>
+
+  <hr class="my-4" />
+  <h2 class="h6 fw-bold mb-3">Change Password (Optional)</h2>
+  <div class="mb-3">
+    <label class="form-label small fw-semibold">Current Password</label>
+    <input type="password" name="current_password" class="form-control" />
+  </div>
+  <div class="mb-4">
+    <label class="form-label small fw-semibold">New Password (min 8 chars)</label>
+    <input type="password" name="new_password" class="form-control" minlength="8" />
+  </div>
+
+  <button type="submit" class="btn btn-primary px-4">Save Profile</button>
+</form>
+{% endblock %}

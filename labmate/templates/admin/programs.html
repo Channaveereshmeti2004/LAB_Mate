@@ -1,0 +1,93 @@
+{% extends "admin/_layout.html" %}
+{% block title %}Manage Programs — LabMate{% endblock %}
+
+{% block admin_content %}
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+  <div>
+    <h1 class="h3 fw-bold mb-1">Manage Lab Programs</h1>
+    <p class="small mb-0" style="color: var(--lm-text-muted);">Publish, unpublish, edit source code, or manage line-by-line explanations.</p>
+  </div>
+  <a href="{{ url_for('admin.create_program') }}" class="btn btn-primary btn-sm">
+    <i class="fa-solid fa-plus me-1"></i>Add New Program
+  </a>
+</div>
+
+<form method="GET" class="lm-card p-3 mb-4 row g-2 align-items-end">
+  <div class="col-md-5">
+    <label class="form-label small fw-semibold">Filter by Subject</label>
+    <select name="subject_id" class="form-select form-select-sm">
+      <option value="">All Subjects</option>
+      {% for s in subjects %}
+        <option value="{{ s.id }}" {% if selected_subject == s.id %}selected{% endif %}>{{ s.subject_code }} — {{ s.subject_name }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-md-4">
+    <label class="form-label small fw-semibold">Filter by Status</label>
+    <select name="status" class="form-select form-select-sm">
+      <option value="">All Statuses</option>
+      <option value="Published" {% if selected_status == 'Published' %}selected{% endif %}>Published</option>
+      <option value="Draft" {% if selected_status == 'Draft' %}selected{% endif %}>Draft</option>
+      <option value="Coming Soon" {% if selected_status == 'Coming Soon' %}selected{% endif %}>Coming Soon</option>
+    </select>
+  </div>
+  <div class="col-md-3 d-flex gap-2">
+    <button type="submit" class="btn btn-primary btn-sm flex-grow-1">Filter</button>
+    <a href="{{ url_for('admin.programs') }}" class="btn btn-outline-secondary btn-sm">Reset</a>
+  </div>
+</form>
+
+<div class="lm-card p-3">
+  <div class="table-responsive">
+    <table class="table align-middle mb-0">
+      <thead>
+        <tr class="small" style="color: var(--lm-text-muted);">
+          <th>Exp #</th>
+          <th>Program Title</th>
+          <th>Subject</th>
+          <th>Language</th>
+          <th>Status</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in programs %}
+          <tr>
+            <td class="fw-bold tabular-nums">{{ p.experiment_number }}</td>
+            <td>
+              <div class="fw-semibold small">{{ p.title }}</div>
+              <div class="small" style="color: var(--lm-text-muted);">{{ p.explanations|length }} line explanation(s)</div>
+            </td>
+            <td class="small">{{ p.subject.subject_code }}</td>
+            <td class="small lm-mono">{{ p.programming_language }}</td>
+            <td>
+              <span class="lm-status {% if p.status == 'Published' %}lm-status-published{% elif p.status == 'Coming Soon' %}lm-status-coming-soon{% else %}lm-status-draft{% endif %}">
+                {{ p.status }}
+              </span>
+            </td>
+            <td class="text-end">
+              <div class="d-inline-flex flex-wrap gap-1 justify-content-end">
+                <a href="{{ url_for('admin.manage_explanations', program_id=p.id) }}" class="btn btn-sm btn-outline-info">Lines</a>
+                <a href="{{ url_for('admin.edit_program', program_id=p.id) }}" class="btn btn-sm btn-outline-primary">Edit</a>
+                <form method="POST" action="{{ url_for('admin.update_program_status', program_id=p.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                  <input type="hidden" name="status" value="{{ 'Draft' if p.status == 'Published' else 'Published' }}" />
+                  <button type="submit" class="btn btn-sm btn-outline-secondary">
+                    {{ 'Unpublish' if p.status == 'Published' else 'Publish' }}
+                  </button>
+                </form>
+                <form method="POST" action="{{ url_for('admin.delete_program', program_id=p.id) }}" onsubmit="return confirm('Delete this lab program?');">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                  <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="6" class="text-center py-4 small">No programs match the current filter.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

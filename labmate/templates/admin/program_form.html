@@ -1,0 +1,234 @@
+{% extends "admin/_layout.html" %}
+{% block title %}{% if program %}Edit Program{% else %}Add New Program{% endif %} — LabMate{% endblock %}
+
+{% block admin_content %}
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+  <div>
+    <h1 class="h3 fw-bold mb-1">{% if program %}Edit Lab Program{% else %}Add New Lab Program{% endif %}</h1>
+    <p class="small mb-0" style="color: var(--lm-text-muted);">
+      Paste your source code and click <strong>Generate AI Explanation</strong> to auto-draft aim, algorithm, line-by-line explanations, complexity, and 10 viva Q&amp;As.
+    </p>
+  </div>
+  {% if program %}
+    <a href="{{ url_for('programs.view_program', program_id=program.id) }}" target="_blank" rel="noopener" class="btn btn-outline-secondary btn-sm">
+      <i class="fa-regular fa-eye me-1"></i>Preview Program
+    </a>
+  {% endif %}
+</div>
+
+<form id="programEditorForm" method="POST" enctype="multipart/form-data" class="lm-card p-4"
+      data-csrf="{{ csrf_token() }}"
+      data-program-id="{{ program.id if program else '' }}"
+      data-ai-endpoint="{{ url_for('admin.ai_generate_for_editor') }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+  <input type="hidden" id="submitActionInput" name="submit_action" value="" />
+  <input type="hidden" id="aiExplanationsJsonInput" name="ai_explanations_json" value="" />
+  <input type="hidden" id="vivaQuestionsJsonInput" name="viva_questions_json" value='{{ (program.viva_questions_json if program else "[]") | e }}' />
+
+  <div class="row g-3">
+    <div class="col-md-5">
+      <label class="form-label small fw-semibold">My Subject *</label>
+      <select name="subject_id" class="form-select" required>
+        {% for s in subjects %}
+          <option value="{{ s.id }}" {% if program and program.subject_id == s.id %}selected{% endif %}>
+            {{ s.subject_code }} — {{ s.subject_name }} ({{ s.department }})
+          </option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small fw-semibold">Experiment # *</label>
+      <input type="number" name="experiment_number" min="1" class="form-control" value="{{ program.experiment_number if program else 1 }}" required />
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small fw-semibold">Programming Language *</label>
+      <input type="text" id="progLangInput" name="programming_language" class="form-control" value="{{ program.programming_language if program else 'C' }}" placeholder="C, Python, Java, SQL..." required />
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small fw-semibold">Status</label>
+      <select id="progStatusSelect" name="status" class="form-select">
+        <option value="Draft" {% if not program or program.status == 'Draft' %}selected{% endif %}>Draft</option>
+        <option value="Published" {% if program and program.status == 'Published' %}selected{% endif %}>Published</option>
+        <option value="Coming Soon" {% if program and program.status == 'Coming Soon' %}selected{% endif %}>Coming Soon</option>
+      </select>
+    </div>
+
+    <div class="col-12">
+      <label class="form-label small fw-semibold">Program Title *</label>
+      <input type="text" id="progTitleInput" name="title" class="form-control" value="{{ program.title if program else '' }}" required />
+    </div>
+
+    <div class="col-12">
+      <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-1">
+        <label class="form-label small fw-semibold mb-0">Source Code</label>
+        <div class="d-flex flex-wrap gap-2">
+          <button type="button" id="generateAiBtn" class="btn btn-primary btn-sm">
+            <i class="fa-solid fa-wand-magic-sparkles me-1"></i>Generate AI Explanation
+          </button>
+          <button type="button" id="regenerateAiBtn" class="btn btn-outline-primary btn-sm">
+            <i class="fa-solid fa-rotate me-1"></i>Regenerate Explanation
+          </button>
+        </div>
+      </div>
+      <textarea id="progCodeInput" name="source_code" rows="12" class="form-control lm-mono small" placeholder="Paste full source code here, then click Generate AI Explanation...">{{ program.source_code if program else '' }}</textarea>
+    </div>
+
+    <!-- AI Status / Error Alert (with Retry button; preserves existing explanations on failure) -->
+    <div id="aiFeedbackBox" class="col-12 d-none">
+      <div id="aiFeedbackAlert" class="alert mb-0 py-2 d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <span id="aiFeedbackText" class="small"></span>
+        <button type="button" id="aiRetryBtn" class="btn btn-sm btn-outline-danger d-none">Retry AI</button>
+      </div>
+    </div>
+
+    <div class="col-md-6">
+      <label class="form-label small fw-semibold">Aim *</label>
+      <textarea id="progAimInput" name="aim" rows="3" class="form-control" required>{{ program.aim if program else '' }}</textarea>
+    </div>
+    <div class="col-md-6">
+      <label class="form-label small fw-semibold">Problem Statement *</label>
+      <textarea id="progProblemInput" name="problem_statement" rows="3" class="form-control" required>{{ program.problem_statement if program else '' }}</textarea>
+    </div>
+    <div class="col-12">
+      <label class="form-label small fw-semibold">Step-by-Step Algorithm (one step per line)</label>
+      <textarea id="progAlgorithmInput" name="algorithm" rows="4" class="form-control">{{ program.algorithm if program else '' }}</textarea>
+    </div>
+
+    <!-- Editable Line-by-Line Explanations Preview/Review Panel -->
+    <div class="col-12">
+      <div class="lm-surface-muted p-3">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+          <div>
+            <h2 class="h6 fw-bold mb-0">Line-by-Line Explanations (Review &amp; Edit Individually)</h2>
+            <div class="small" style="color: var(--lm-text-muted);">
+              AI-generated or manually added explanations can be edited line-by-line right here before publishing.
+            </div>
+          </div>
+          <button type="button" id="addInlineExplanationBtn" class="btn btn-outline-primary btn-sm">
+            <i class="fa-solid fa-plus me-1"></i>Add Line Row
+          </button>
+        </div>
+
+        <div id="inlineExplanationsList" class="d-flex flex-column gap-2">
+          {% if program and program.explanations %}
+            {% for exp in program.explanations %}
+              <div class="lm-card p-3 inline-exp-row">
+                <div class="row g-2 align-items-center mb-2">
+                  <div class="col-4 col-md-2">
+                    <label class="small text-muted">Start Line</label>
+                    <input type="number" min="1" class="form-control form-control-sm exp-start" value="{{ exp.start_line }}" />
+                  </div>
+                  <div class="col-4 col-md-2">
+                    <label class="small text-muted">End Line</label>
+                    <input type="number" min="1" class="form-control form-control-sm exp-end" value="{{ exp.end_line }}" />
+                  </div>
+                  <div class="col-4 col-md-8 text-end">
+                    <button type="button" class="btn btn-sm btn-outline-danger remove-exp-row">Remove</button>
+                  </div>
+                </div>
+                <textarea rows="2" class="form-control form-control-sm exp-text">{{ exp.explanation }}</textarea>
+              </div>
+            {% endfor %}
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Deep Dive Fields -->
+    <div class="col-md-6">
+      <label class="form-label small fw-semibold">Variables &amp; Functions</label>
+      <textarea id="progVarsInput" name="variables_and_functions" rows="3" class="form-control">{{ program.variables_and_functions if program else '' }}</textarea>
+    </div>
+    <div class="col-md-6">
+      <label class="form-label small fw-semibold">Loops &amp; Conditions</label>
+      <textarea id="progLoopsInput" name="loops_and_conditions" rows="3" class="form-control">{{ program.loops_and_conditions if program else '' }}</textarea>
+    </div>
+    <div class="col-12">
+      <label class="form-label small fw-semibold">Program Execution Walkthrough</label>
+      <textarea id="progWalkthroughInput" name="execution_walkthrough" rows="3" class="form-control">{{ program.execution_walkthrough if program else '' }}</textarea>
+    </div>
+
+    <div class="col-md-6">
+      <label class="form-label small fw-semibold">Sample Input</label>
+      <textarea id="progSampleInput" name="sample_input" rows="3" class="form-control lm-mono small">{{ program.sample_input if program else '' }}</textarea>
+    </div>
+    <div class="col-md-6">
+      <label class="form-label small fw-semibold">Expected Output</label>
+      <textarea id="progOutputInput" name="expected_output" rows="3" class="form-control lm-mono small">{{ program.expected_output if program else '' }}</textarea>
+    </div>
+
+    <div class="col-md-3">
+      <label class="form-label small fw-semibold">Time Complexity</label>
+      <input type="text" id="progTimeCompInput" name="time_complexity" class="form-control lm-mono" value="{{ program.time_complexity if program else 'O(n)' }}" />
+    </div>
+    <div class="col-md-9">
+      <label class="form-label small fw-semibold">Time Complexity Reasoning</label>
+      <input type="text" id="progTimeReasonInput" name="time_complexity_reasoning" class="form-control" value="{{ program.time_complexity_reasoning if program else '' }}" />
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small fw-semibold">Space Complexity</label>
+      <input type="text" id="progSpaceCompInput" name="space_complexity" class="form-control lm-mono" value="{{ program.space_complexity if program else 'O(1)' }}" />
+    </div>
+    <div class="col-md-9">
+      <label class="form-label small fw-semibold">Space Complexity Reasoning</label>
+      <input type="text" id="progSpaceReasonInput" name="space_complexity_reasoning" class="form-control" value="{{ program.space_complexity_reasoning if program else '' }}" />
+    </div>
+
+    <!-- Viva Questions Preview -->
+    <div class="col-12">
+      <div class="lm-surface-muted p-3">
+        <div class="d-flex align-items-center justify-content-between mb-2">
+          <h2 class="h6 fw-bold mb-0">Viva Questions &amp; Answers</h2>
+          <span id="vivaCountBadge" class="small" style="color: var(--lm-text-muted);">
+            {{ (program.viva_questions | length) if program else 0 }} generated
+          </span>
+        </div>
+        <div id="vivaPreviewList" class="d-flex flex-column gap-2 small">
+          {% if program and program.viva_questions %}
+            {% for qa in program.viva_questions %}
+              <div class="lm-card p-2">
+                <strong>Q{{ loop.index }}. {{ qa.question }}</strong>
+                <div style="color: var(--lm-text-muted);">{{ qa.answer }}</div>
+              </div>
+            {% endfor %}
+          {% else %}
+            <div style="color: var(--lm-text-muted);">Click "Generate AI Explanation" to generate 10 viva questions and answers.</div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div class="col-12">
+      <label class="form-label small fw-semibold">Additional Notes</label>
+      <textarea name="additional_notes" rows="2" class="form-control">{{ program.additional_notes if program else '' }}</textarea>
+    </div>
+    <div class="col-md-6">
+      <label class="form-label small fw-semibold">Reference PDF Document (optional)</label>
+      <input type="file" name="reference_file" accept=".pdf" class="form-control" />
+    </div>
+    <div class="col-md-6">
+      <label class="form-label small fw-semibold">Program Diagram / Image (optional)</label>
+      <input type="file" name="program_image" accept=".png,.jpg,.jpeg,.webp" class="form-control" />
+    </div>
+  </div>
+
+  <!-- Action Buttons: Preview Program, Save as Draft, Publish Program -->
+  <div class="mt-4 pt-3 border-top d-flex flex-wrap gap-2" style="border-color: var(--lm-border) !important;">
+    <button type="submit" data-action="save_draft" class="btn btn-outline-secondary px-3 program-submit-btn">
+      Save as Draft
+    </button>
+    <button type="submit" data-action="publish" class="btn btn-primary px-4 program-submit-btn">
+      Publish Program
+    </button>
+    <button type="submit" data-action="preview" class="btn btn-outline-primary px-3 program-submit-btn">
+      Save &amp; Preview Program
+    </button>
+    {% if program %}
+      <a href="{{ url_for('admin.manage_explanations', program_id=program.id) }}" class="btn btn-outline-info">
+        Dedicated Line Editor
+      </a>
+    {% endif %}
+    <a href="{{ url_for('admin.programs') }}" class="btn btn-link text-decoration-none ms-auto">Cancel</a>
+  </div>
+</form>
+{% endblock %}

@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}Search Programs — LabMate{% endblock %}
+
+{% block content %}
+<div class="container-xl py-4">
+  <h1 class="h3 fw-bold mb-1">Search Lab Programs</h1>
+  <p class="small mb-4" style="color: var(--lm-text-muted);">
+    Search by subject name, code, program title, experiment number, or programming language.
+  </p>
+
+  <form method="GET" action="{{ url_for('student.search') }}" class="lm-card p-4 mb-4">
+    <div class="row g-3">
+      <div class="col-md-4">
+        <label class="form-label small fw-semibold">Search Query</label>
+        <input type="text" name="q" class="form-control" value="{{ filters.q }}" placeholder="e.g. Stack, CS301L, Python, 3" />
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small fw-semibold">Semester</label>
+        <select name="semester" class="form-select">
+          <option value="">All</option>
+          {% for sem in semesters %}
+            <option value="{{ sem }}" {% if filters.semester == sem %}selected{% endif %}>{{ sem }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small fw-semibold">Department</label>
+        <select name="department" class="form-select">
+          <option value="">All</option>
+          {% for dept in departments %}
+            <option value="{{ dept }}" {% if filters.department == dept %}selected{% endif %}>{{ dept }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small fw-semibold">Subject</label>
+        <select name="subject_id" class="form-select">
+          <option value="">All</option>
+          {% for s in subjects %}
+            <option value="{{ s.id }}" {% if filters.subject_id == s.id %}selected{% endif %}>{{ s.subject_code }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small fw-semibold">Language</label>
+        <select name="language" class="form-select">
+          <option value="">All</option>
+          {% for lang in languages %}
+            <option value="{{ lang }}" {% if filters.language == lang %}selected{% endif %}>{{ lang }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small fw-semibold">Status</label>
+        <select name="status" class="form-select">
+          <option value="">All Visible</option>
+          <option value="Published" {% if filters.status == 'Published' %}selected{% endif %}>Published</option>
+          <option value="Coming Soon" {% if filters.status == 'Coming Soon' %}selected{% endif %}>Coming Soon</option>
+        </select>
+      </div>
+      <div class="col-md-9 d-flex align-items-end gap-2">
+        <button type="submit" class="btn btn-primary px-4">Apply Filters</button>
+        <a href="{{ url_for('student.search') }}" class="btn btn-outline-secondary">Reset</a>
+      </div>
+    </div>
+  </form>
+
+  <div class="small mb-3 tabular-nums" style="color: var(--lm-text-muted);">
+    Showing {{ results|length }} matching experiment(s)
+  </div>
+
+  <div class="row g-3">
+    {% for program in results %}
+      <div class="col-md-6 col-lg-4">
+        <div class="lm-card p-4 h-100 d-flex flex-column">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="small" style="color: var(--lm-text-muted);">
+              {{ program.subject.subject_code }} &middot; Exp {{ program.experiment_number }}
+            </span>
+            {% if program.status == 'Published' %}
+              <span class="lm-status lm-status-published">Published</span>
+            {% else %}
+              <span class="lm-status lm-status-coming-soon">Coming Soon</span>
+            {% endif %}
+          </div>
+          <h2 class="h6 fw-bold mb-2">{{ program.title }}</h2>
+          <p class="small flex-grow-1 mb-3" style="color: var(--lm-text-muted);">{{ program.aim[:120] }}</p>
+          <div class="d-flex justify-content-between align-items-center pt-2 border-top" style="border-color: var(--lm-border) !important;">
+            <span class="small lm-mono" style="color: var(--lm-text-muted);">{{ program.programming_language }}</span>
+            {% if program.status == 'Published' %}
+              <a href="{{ url_for('programs.view_program', program_id=program.id) }}" class="btn btn-primary btn-sm">Open</a>
+            {% else %}
+              <button class="btn btn-outline-secondary btn-sm" disabled>Coming Soon</button>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    {% else %}
+      <div class="col-12">
+        <div class="lm-card p-5 text-center small" style="color: var(--lm-text-muted);">
+          No programs matched your search criteria.
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,121 @@
+{% extends "admin/_layout.html" %}
+{% block title %}Line-by-Line Explanations — LabMate{% endblock %}
+
+{% block admin_content %}
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+  <div>
+    <h1 class="h3 fw-bold mb-1">Line-by-Line Explanations</h1>
+    <p class="small mb-0" style="color: var(--lm-text-muted);">
+      Exp {{ program.experiment_number }}: {{ program.title }} ({{ program.subject.subject_code }})
+    </p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <button type="button" id="regenerateSavedProgramAiBtn"
+            data-endpoint="{{ url_for('admin.ai_generate_for_editor') }}"
+            data-csrf="{{ csrf_token() }}"
+            data-program-id="{{ program.id }}"
+            data-title="{{ program.title | e }}"
+            data-lang="{{ program.programming_language | e }}"
+            class="btn btn-primary btn-sm">
+      <i class="fa-solid fa-rotate me-1"></i>Regenerate AI Explanation
+    </button>
+    <a href="{{ url_for('programs.view_program', program_id=program.id) }}" class="btn btn-outline-primary btn-sm">Preview Program</a>
+    <a href="{{ url_for('admin.programs') }}" class="btn btn-outline-secondary btn-sm">Back to Programs</a>
+  </div>
+</div>
+
+<textarea id="savedProgramSourceCode" class="d-none" aria-hidden="true">{{ program.source_code }}</textarea>
+<div id="explanationsAiStatus" class="d-none mb-3"></div>
+
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="lm-code-shell">
+      <div class="lm-code-toolbar">
+        <span>Source Code Reference (click lines to populate range)</span>
+        <span class="tabular-nums">{{ total_lines }} lines</span>
+      </div>
+      <div class="table-responsive">
+        <table class="lm-code-table">
+          <tbody>
+            {% for line in program.code_lines() %}
+              <tr class="lm-code-line" data-pick-line="{{ loop.index }}">
+                <td class="lm-line-num tabular-nums">{{ loop.index }}</td>
+                <td class="lm-line-code">{{ line }}</td>
+              </tr>
+            {% else %}
+              <tr><td class="p-3 small text-secondary">No source code entered yet. Edit the program to add source code.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <form method="POST" class="lm-card p-4 mb-4">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      <input type="hidden" name="action" value="add" />
+      <h2 class="h6 fw-bold mb-3">Add Line / Block Explanation Manually</h2>
+      <div class="row g-2 mb-3">
+        <div class="col-4">
+          <label class="form-label small fw-semibold">Start Line</label>
+          <input id="startLineInput" type="number" name="start_line" min="1" max="{{ total_lines }}" value="1" class="form-control form-control-sm" required />
+        </div>
+        <div class="col-4">
+          <label class="form-label small fw-semibold">End Line</label>
+          <input id="endLineInput" type="number" name="end_line" min="1" max="{{ total_lines }}" value="1" class="form-control form-control-sm" required />
+        </div>
+        <div class="col-4">
+          <label class="form-label small fw-semibold">Order #</label>
+          <input type="number" name="sequence_number" min="1" value="{{ program.explanations|length + 1 }}" class="form-control form-control-sm" required />
+        </div>
+      </div>
+      <div class="mb-3">
+        <label class="form-label small fw-semibold">Explanation</label>
+        <textarea name="explanation" rows="3" class="form-control" placeholder="Explain clearly what this line or code block does..." required></textarea>
+      </div>
+      <button type="submit" class="btn btn-primary btn-sm px-4">Add Explanation</button>
+    </form>
+
+    <div class="d-flex flex-column gap-3">
+      {% for exp in program.explanations %}
+        <div class="lm-card p-3">
+          <form method="POST" class="mb-2">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            <input type="hidden" name="action" value="edit" />
+            <input type="hidden" name="explanation_id" value="{{ exp.id }}" />
+            <div class="row g-2 align-items-center mb-2">
+              <div class="col-3">
+                <label class="small text-muted">Start</label>
+                <input type="number" name="start_line" min="1" max="{{ total_lines }}" value="{{ exp.start_line }}" class="form-control form-control-sm" />
+              </div>
+              <div class="col-3">
+                <label class="small text-muted">End</label>
+                <input type="number" name="end_line" min="1" max="{{ total_lines }}" value="{{ exp.end_line }}" class="form-control form-control-sm" />
+              </div>
+              <div class="col-3">
+                <label class="small text-muted">Order</label>
+                <input type="number" name="sequence_number" min="1" value="{{ exp.sequence_number }}" class="form-control form-control-sm" />
+              </div>
+              <div class="col-3 text-end pt-3">
+                <button type="submit" class="btn btn-sm btn-outline-primary py-0">Save</button>
+              </div>
+            </div>
+            <textarea name="explanation" rows="2" class="form-control form-control-sm">{{ exp.explanation }}</textarea>
+          </form>
+          <form method="POST" class="text-end">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            <input type="hidden" name="action" value="delete" />
+            <input type="hidden" name="explanation_id" value="{{ exp.id }}" />
+            <button type="submit" class="btn btn-sm btn-outline-danger py-0">Delete</button>
+          </form>
+        </div>
+      {% else %}
+        <div class="lm-card p-4 text-center small" style="color: var(--lm-text-muted);">
+          No explanations added yet. Click "Regenerate AI Explanation" above or add explanations manually.
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}{{ code }} {{ title }} — LabMate{% endblock %}
+
+{% block content %}
+<div class="container-xl py-5 text-center">
+  <div class="lm-card p-5 mx-auto" style="max-width: 34rem;">
+    <div class="display-5 fw-bold text-primary tabular-nums mb-2">{{ code }}</div>
+    <h1 class="h4 fw-bold mb-2">{{ title }}</h1>
+    <p class="small mb-4" style="color: var(--lm-text-muted);">{{ message }}</p>
+    <a href="{{ url_for('index') }}" class="btn btn-primary">Return Home</a>
+  </div>
+</div>
+{% endblock %}

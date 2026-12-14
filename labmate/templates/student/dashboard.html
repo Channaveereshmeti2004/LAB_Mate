@@ -1,0 +1,201 @@
+{% extends "base.html" %}
+{% block title %}Student Dashboard — LabMate{% endblock %}
+
+{% block content %}
+<div class="container-xl py-4">
+  <div class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-4">
+    <div>
+      <h1 class="h3 fw-bold mb-1">
+        {% if current_user %}Welcome back, {{ current_user.name }}{% else %}Student Learning Hub{% endif %}
+      </h1>
+      <p class="small mb-0" style="color: var(--lm-text-muted);">
+        {% if user_department %}
+          My Department: <strong>{{ user_department }}</strong>
+          {% if current_user and current_user.semester %} &middot; {{ current_user.semester }}{% endif %}
+        {% else %}
+          Select a department below to explore college laboratory subjects and line-by-line guides.
+        {% endif %}
+      </p>
+    </div>
+    <div class="d-flex gap-2">
+      <a href="{{ url_for('student.search') }}" class="btn btn-outline-primary btn-sm">
+        <i class="fa-solid fa-magnifying-glass me-1"></i>Search Programs
+      </a>
+      {% if current_user %}
+        <form method="POST" action="{{ url_for('auth.logout') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <button type="submit" class="btn btn-outline-secondary btn-sm">Sign Out</button>
+        </form>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Department & Semester Selection Bar -->
+  <form method="GET" action="{{ url_for('student.dashboard') }}" class="lm-card p-3 mb-4">
+    <div class="row g-2 align-items-end">
+      <div class="col-md-5">
+        <label class="form-label small fw-semibold mb-1">Browse Department</label>
+        <select name="department" class="form-select form-select-sm" onchange="this.form.submit()">
+          <option value="" {% if not active_department %}selected{% endif %}>All Departments</option>
+          {% for dept in departments %}
+            <option value="{{ dept }}" {% if active_department == dept %}selected{% endif %}>
+              {{ dept }}{% if user_department == dept %} (My Department){% endif %}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small fw-semibold mb-1">Filter by Semester</label>
+        <select name="semester" class="form-select form-select-sm" onchange="this.form.submit()">
+          <option value="">All Semesters</option>
+          {% for sem in semesters %}
+            <option value="{{ sem }}" {% if selected_semester == sem %}selected{% endif %}>{{ sem }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-4 d-flex gap-2 justify-content-md-end">
+        {% if user_department and active_department != user_department %}
+          <a href="{{ url_for('student.dashboard') }}" class="btn btn-outline-primary btn-sm">My Department ({{ user_department }})</a>
+        {% endif %}
+        {% if active_department %}
+          <a href="{{ url_for('student.dashboard', browse_all=1, semester=selected_semester) }}" class="btn btn-outline-secondary btn-sm">Browse Other Departments</a>
+        {% endif %}
+      </div>
+    </div>
+  </form>
+
+  <!-- Summary Metrics -->
+  <div class="row g-3 mb-4">
+    <div class="col-sm-6 col-lg-3">
+      <div class="lm-card p-3">
+        <div class="small" style="color: var(--lm-text-muted);">Available Subjects</div>
+        <div class="h3 fw-bold mb-0 tabular-nums">{{ subjects|length }}</div>
+      </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+      <div class="lm-card p-3">
+        <div class="small" style="color: var(--lm-text-muted);">Available Experiments</div>
+        <div class="h3 fw-bold mb-0 tabular-nums">{{ total_published }}</div>
+      </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+      <div class="lm-card p-3">
+        <div class="small" style="color: var(--lm-text-muted);">Completed Experiments</div>
+        <div class="h3 fw-bold mb-0 text-primary tabular-nums">{{ completed_ids|length }}</div>
+      </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+      <div class="lm-card p-3">
+        <div class="small" style="color: var(--lm-text-muted);">Bookmarked Programs</div>
+        <div class="h3 fw-bold mb-0 tabular-nums">{{ bookmarked_programs|length }}</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Subjects Grid -->
+  <div class="mb-5">
+    <div class="d-flex align-items-center justify-content-between mb-3">
+      <h2 class="h5 fw-bold mb-0">
+        {% if active_department %}{{ active_department }} Laboratory Subjects{% else %}All Department Laboratory Subjects{% endif %}
+      </h2>
+    </div>
+    <div class="row g-4">
+      {% for subject in subjects %}
+        <div class="col-md-6 col-lg-4">
+          <div class="lm-card lm-card-hover p-4 h-100 d-flex flex-column">
+            <div class="small mb-1" style="color: var(--lm-text-muted);">
+              {{ subject.subject_code }} &middot; {{ subject.department }} &middot; {{ subject.semester }}
+            </div>
+            <h3 class="h5 fw-bold mb-2">{{ subject.subject_name }}</h3>
+            <p class="small flex-grow-1 mb-3" style="color: var(--lm-text-muted);">
+              {{ subject.description[:140] }}{% if subject.description|length > 140 %}...{% endif %}
+            </p>
+            <div class="d-flex align-items-center justify-content-between pt-3 border-top" style="border-color: var(--lm-border) !important;">
+              <span class="small tabular-nums" style="color: var(--lm-text-muted);">
+                {{ subject.published_count }} published / {{ subject.student_visible_count }} experiments
+              </span>
+              <a href="{{ url_for('student.subject_detail', subject_id=subject.id) }}" class="btn btn-primary btn-sm">
+                View Subject
+              </a>
+            </div>
+          </div>
+        </div>
+      {% else %}
+        <div class="col-12">
+          <div class="lm-card p-4 text-center small" style="color: var(--lm-text-muted);">
+            No active lab subjects found for this department and semester filter.
+            {% if active_department %}
+              <a href="{{ url_for('student.dashboard', browse_all=1) }}" class="ms-2 fw-semibold">Browse all departments</a>
+            {% endif %}
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Recently Viewed, Bookmarked, and Notifications -->
+  <div class="row g-4">
+    <div class="col-lg-4">
+      <div class="lm-card p-4 h-100">
+        <h2 class="h6 fw-bold mb-3">Recently Viewed Programs</h2>
+        {% if recent_programs %}
+          <ul class="list-unstyled mb-0 d-flex flex-column gap-2">
+            {% for p in recent_programs[:6] %}
+              <li>
+                <a href="{{ url_for('programs.view_program', program_id=p.id) }}" class="text-decoration-none d-block p-2 rounded lm-surface-muted">
+                  <div class="small fw-semibold text-body">Exp {{ p.experiment_number }}: {{ p.title }}</div>
+                  <div class="small" style="color: var(--lm-text-muted);">{{ p.subject.subject_code }} &middot; {{ p.programming_language }}</div>
+                </a>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="small mb-0" style="color: var(--lm-text-muted);">
+            {% if current_user %}Open any published experiment to see your recent history here.{% else %}Sign in to track recently viewed programs.{% endif %}
+          </p>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="col-lg-4">
+      <div class="lm-card p-4 h-100">
+        <h2 class="h6 fw-bold mb-3">Bookmarked Programs</h2>
+        {% if bookmarked_programs %}
+          <ul class="list-unstyled mb-0 d-flex flex-column gap-2">
+            {% for p in bookmarked_programs[:6] %}
+              <li>
+                <a href="{{ url_for('programs.view_program', program_id=p.id) }}" class="text-decoration-none d-block p-2 rounded lm-surface-muted">
+                  <div class="small fw-semibold text-body">Exp {{ p.experiment_number }}: {{ p.title }}</div>
+                  <div class="small" style="color: var(--lm-text-muted);">{{ p.subject.subject_name }}</div>
+                </a>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="small mb-0" style="color: var(--lm-text-muted);">
+            {% if current_user %}Bookmark programs while studying to revise them quickly before lab exams.{% else %}Sign in to save personal bookmarks.{% endif %}
+          </p>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="col-lg-4">
+      <div class="lm-card p-4 h-100">
+        <h2 class="h6 fw-bold mb-3">Lab Announcements</h2>
+        {% if notifications %}
+          <ul class="list-unstyled mb-0 d-flex flex-column gap-3">
+            {% for note in notifications %}
+              <li class="pb-2 border-bottom" style="border-color: var(--lm-border) !important;">
+                <div class="small fw-semibold">{{ note.title }}</div>
+                <div class="small" style="color: var(--lm-text-muted);">{{ note.message }}</div>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="small mb-0" style="color: var(--lm-text-muted);">No announcements yet.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

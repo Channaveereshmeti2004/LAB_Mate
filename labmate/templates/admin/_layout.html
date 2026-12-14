@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="lm-admin-shell">
+  <aside class="lm-sidebar no-print">
+    <div class="px-2 mb-3">
+      <div class="small fw-bold">{{ current_user.name }}</div>
+      <div class="small" style="color: var(--lm-text-muted);">
+        {{ current_user.designation or 'Faculty' }} &middot; {{ current_user.department or 'Department' }}
+      </div>
+    </div>
+    <nav class="d-flex flex-column">
+      <a href="{{ url_for('admin.dashboard') }}" class="lm-sidebar-link {% if request.endpoint == 'admin.dashboard' %}active{% endif %}">
+        <i class="fa-solid fa-gauge-high fa-fw"></i>Dashboard
+      </a>
+      <a href="{{ url_for('admin.subjects') }}" class="lm-sidebar-link {% if request.endpoint in ['admin.subjects', 'admin.create_subject', 'admin.edit_subject'] %}active{% endif %}">
+        <i class="fa-solid fa-layer-group fa-fw"></i>My Subjects
+      </a>
+      <a href="{{ url_for('admin.programs') }}" class="lm-sidebar-link {% if request.endpoint in ['admin.programs', 'admin.edit_program', 'admin.manage_explanations'] %}active{% endif %}">
+        <i class="fa-solid fa-code fa-fw"></i>My Programs
+      </a>
+      <a href="{{ url_for('admin.create_program') }}" class="lm-sidebar-link {% if request.endpoint == 'admin.create_program' %}active{% endif %}">
+        <i class="fa-solid fa-plus fa-fw"></i>Add New Program
+      </a>
+      <a href="{{ url_for('admin.departments') }}" class="lm-sidebar-link {% if request.endpoint == 'admin.departments' %}active{% endif %}">
+        <i class="fa-solid fa-building-columns fa-fw"></i>Departments
+      </a>
+      <a href="{{ url_for('admin.student_activity') }}" class="lm-sidebar-link {% if request.endpoint == 'admin.student_activity' %}active{% endif %}">
+        <i class="fa-solid fa-chart-column fa-fw"></i>Student Activity
+      </a>
+      <a href="{{ url_for('admin.profile') }}" class="lm-sidebar-link {% if request.endpoint == 'admin.profile' %}active{% endif %}">
+        <i class="fa-solid fa-user-gear fa-fw"></i>Profile
+      </a>
+    </nav>
+
+    <hr class="my-3" />
+    <form method="POST" action="{{ url_for('auth.logout') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      <button type="submit" class="lm-sidebar-link w-100 border-0 bg-transparent text-start text-danger">
+        <i class="fa-solid fa-right-from-bracket fa-fw"></i>Logout
+      </button>
+    </form>
+  </aside>
+
+  <div class="flex-grow-1 p-4">
+    <div class="container-fluid px-0">
+      {% block admin_content %}{% endblock %}
+    </div>
+  </div>
+</div>
+{% endblock %}

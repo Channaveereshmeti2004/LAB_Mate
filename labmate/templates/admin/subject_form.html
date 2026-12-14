@@ -1,0 +1,70 @@
+{% extends "admin/_layout.html" %}
+{% block title %}{% if subject %}Edit Subject{% else %}Add New Subject{% endif %} — LabMate{% endblock %}
+
+{% block admin_content %}
+<h1 class="h3 fw-bold mb-4">{% if subject %}Edit Subject{% else %}Add New Subject{% endif %}</h1>
+
+<form method="POST" enctype="multipart/form-data" class="lm-card p-4" style="max-width: 52rem;">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+  <div class="row g-3">
+    <div class="col-md-8">
+      <label class="form-label small fw-semibold">Subject Name *</label>
+      <input type="text" name="subject_name" class="form-control" value="{{ subject.subject_name if subject else '' }}" required />
+    </div>
+    <div class="col-md-4">
+      <label class="form-label small fw-semibold">Subject Code *</label>
+      <input type="text" name="subject_code" class="form-control" value="{{ subject.subject_code if subject else '' }}" placeholder="e.g. EC302L" required />
+    </div>
+    <div class="col-md-4">
+      <label class="form-label small fw-semibold">Semester *</label>
+      <select name="semester" class="form-select" required>
+        {% set current_sem = subject.semester if subject else 'Semester 3' %}
+        {% for sem in semester_options %}
+          <option value="{{ sem }}" {% if current_sem == sem %}selected{% endif %}>{{ sem }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-4">
+      <label class="form-label small fw-semibold">Department *</label>
+      {% set current_dept = subject.department if subject else default_department %}
+      <select name="department" class="form-select" required>
+        {% for d in all_departments %}
+          <option value="{{ d.name }}" {% if current_dept == d.name %}selected{% endif %}>{{ d.name }}</option>
+        {% endfor %}
+        {% if current_dept and current_dept not in (all_departments | map(attribute='name') | list) %}
+          <option value="{{ current_dept }}" selected>{{ current_dept }}</option>
+        {% endif %}
+      </select>
+      <div class="form-text small">Defaults to your registered department; editable if needed.</div>
+    </div>
+    <div class="col-md-4">
+      <label class="form-label small fw-semibold">Academic Year *</label>
+      <input type="text" name="academic_year" class="form-control" value="{{ subject.academic_year if subject else '2026-2027' }}" required />
+    </div>
+    <div class="col-12">
+      <label class="form-label small fw-semibold">Subject Description *</label>
+      <textarea name="description" rows="3" class="form-control" required>{{ subject.description if subject else '' }}</textarea>
+    </div>
+    <div class="col-md-4">
+      <label class="form-label small fw-semibold">Font Awesome Icon Class</label>
+      <input type="text" name="icon_name" class="form-control" value="{{ subject.icon_name if subject else 'fa-code' }}" />
+    </div>
+    <div class="col-md-4">
+      <label class="form-label small fw-semibold">Subject Cover Image (PNG/JPG/WEBP)</label>
+      <input type="file" name="subject_image" accept=".png,.jpg,.jpeg,.webp" class="form-control" />
+    </div>
+    <div class="col-md-4">
+      <label class="form-label small fw-semibold">Status</label>
+      <select name="status" class="form-select">
+        <option value="Active" {% if not subject or subject.status == 'Active' %}selected{% endif %}>Active</option>
+        <option value="Inactive" {% if subject and subject.status == 'Inactive' %}selected{% endif %}>Inactive</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="mt-4 d-flex gap-2">
+    <button type="submit" class="btn btn-primary px-4">{% if subject %}Save Changes{% else %}Create Subject{% endif %}</button>
+    <a href="{{ url_for('admin.subjects') }}" class="btn btn-outline-secondary">Cancel</a>
+  </div>
+</form>
+{% endblock %}

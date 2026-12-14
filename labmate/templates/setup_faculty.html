@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}First-Run Faculty Setup — LabMate{% endblock %}
+
+{% block content %}
+<div class="container-xl py-5">
+  <div class="row justify-content-center">
+    <div class="col-md-6 col-lg-5">
+      <div class="lm-card p-4 p-md-5">
+        <h1 class="h3 fw-bold mb-1">Set Up Faculty Account</h1>
+        <p class="small mb-4" style="color: var(--lm-text-muted);">
+          Create the primary Faculty Administrator account for this LabMate installation. This page locks automatically once completed.
+        </p>
+
+        <form method="POST" action="{{ url_for('auth.setup_faculty') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Faculty Full Name</label>
+            <input type="text" name="name" class="form-control" value="{{ name or '' }}" required />
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Faculty Email</label>
+            <input type="email" name="email" class="form-control" value="{{ email or '' }}" required />
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Department</label>
+            <input type="text" name="department" class="form-control" value="{{ department or 'Computer Science & Engineering' }}" required />
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Password (min 8 chars)</label>
+            <input type="password" name="password" class="form-control" minlength="8" required />
+          </div>
+          <div class="mb-4">
+            <label class="form-label small fw-semibold">Confirm Password</label>
+            <input type="password" name="confirm_password" class="form-control" minlength="8" required />
+          </div>
+          <button type="submit" class="btn btn-primary w-100 fw-semibold">Create Faculty Account</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

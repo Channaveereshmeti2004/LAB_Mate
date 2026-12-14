@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Sign In — LabMate{% endblock %}
+
+{% block content %}
+<div class="container-xl py-5">
+  <div class="row justify-content-center">
+    <div class="col-md-6 col-lg-5">
+      <div class="lm-card p-4 p-md-5">
+        <h1 class="h3 fw-bold mb-1">Sign In to LabMate</h1>
+        <p class="small mb-4" style="color: var(--lm-text-muted);">
+          Faculty and students sign in here using their institutional email.
+        </p>
+
+        <form method="POST" action="{{ url_for('auth.login') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <input type="hidden" name="next" value="{{ request.args.get('next', '') }}" />
+
+          <div class="mb-3">
+            <label for="email" class="form-label small fw-semibold">Email Address</label>
+            <input type="email" id="email" name="email" class="form-control" value="{{ email or '' }}" required autofocus />
+          </div>
+
+          <div class="mb-4">
+            <label for="password" class="form-label small fw-semibold">Password</label>
+            <input type="password" id="password" name="password" class="form-control" required />
+          </div>
+
+          <button type="submit" class="btn btn-primary w-100 fw-semibold">Sign In</button>
+        </form>
+
+        <div class="mt-4 pt-3 border-top small d-flex flex-column gap-2" style="border-color: var(--lm-border) !important;">
+          <div>
+            New student? <a href="{{ url_for('auth.register') }}" class="fw-semibold text-decoration-none">Student Registration</a>
+          </div>
+          <div>
+            Faculty member? <a href="{{ url_for('auth.register_faculty') }}" class="fw-semibold text-decoration-none">Faculty Registration</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

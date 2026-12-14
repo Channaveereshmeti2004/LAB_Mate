@@ -1,0 +1,109 @@
+{% extends "admin/_layout.html" %}
+{% block title %}Faculty Dashboard — LabMate{% endblock %}
+
+{% block admin_content %}
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+  <div>
+    <h1 class="h3 fw-bold mb-1">Faculty Dashboard</h1>
+    <p class="small mb-0" style="color: var(--lm-text-muted);">
+      Showing only your subjects and lab programs ({{ current_user.department or 'Department' }}).
+    </p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('admin.create_subject') }}" class="btn btn-outline-primary btn-sm">Add New Subject</a>
+    <a href="{{ url_for('admin.create_program') }}" class="btn btn-primary btn-sm">Add New Program</a>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-xl">
+    <div class="lm-card p-3">
+      <div class="small" style="color: var(--lm-text-muted);">My Subjects</div>
+      <div class="h3 fw-bold mb-0 tabular-nums">{{ stats.total_subjects }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-xl">
+    <div class="lm-card p-3">
+      <div class="small" style="color: var(--lm-text-muted);">My Programs</div>
+      <div class="h3 fw-bold mb-0 tabular-nums">{{ stats.total_programs }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-xl">
+    <div class="lm-card p-3">
+      <div class="small" style="color: var(--lm-text-muted);">Published Programs</div>
+      <div class="h3 fw-bold mb-0 text-success tabular-nums">{{ stats.published }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-xl">
+    <div class="lm-card p-3">
+      <div class="small" style="color: var(--lm-text-muted);">Draft Programs</div>
+      <div class="h3 fw-bold mb-0 text-secondary tabular-nums">{{ stats.draft }}</div>
+    </div>
+  </div>
+  <div class="col-12 col-xl">
+    <div class="lm-card p-3">
+      <div class="small" style="color: var(--lm-text-muted);">Coming Soon Programs</div>
+      <div class="h3 fw-bold mb-0 text-warning tabular-nums">{{ stats.coming_soon }}</div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="lm-card p-4 h-100">
+      <h2 class="h6 fw-bold mb-3">My Subjects Overview</h2>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+          <thead>
+            <tr class="small" style="color: var(--lm-text-muted);">
+              <th>Subject</th>
+              <th class="text-end">Published</th>
+              <th class="text-end">Coming Soon</th>
+              <th class="text-end">Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for s in subjects %}
+              <tr>
+                <td>
+                  <div class="fw-semibold small">{{ s.subject_name }}</div>
+                  <div class="small" style="color: var(--lm-text-muted);">{{ s.subject_code }} &middot; {{ s.department }} &middot; {{ s.semester }}</div>
+                </td>
+                <td class="text-end tabular-nums">{{ s.published_count }}</td>
+                <td class="text-end tabular-nums">{{ s.coming_soon_count }}</td>
+                <td class="text-end tabular-nums fw-semibold">{{ s.programs|length }}</td>
+              </tr>
+            {% else %}
+              <tr><td colspan="4" class="small text-center py-3">You have not created any subjects yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="lm-card p-4 h-100">
+      <h2 class="h6 fw-bold mb-3">Recently Updated Programs</h2>
+      <div class="d-flex flex-column gap-2">
+        {% for p in recent_programs %}
+          <div class="d-flex align-items-center justify-content-between p-2 rounded lm-surface-muted gap-2">
+            <div>
+              <div class="small fw-semibold">Exp {{ p.experiment_number }}: {{ p.title }}</div>
+              <div class="small" style="color: var(--lm-text-muted);">{{ p.subject.subject_code }} &middot; {{ p.programming_language }}</div>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+              <span class="lm-status {% if p.status == 'Published' %}lm-status-published{% elif p.status == 'Coming Soon' %}lm-status-coming-soon{% else %}lm-status-draft{% endif %}">
+                {{ p.status }}
+              </span>
+              <a href="{{ url_for('admin.edit_program', program_id=p.id) }}" class="btn btn-sm btn-outline-secondary py-0">Edit</a>
+            </div>
+          </div>
+        {% else %}
+          <p class="small mb-0" style="color: var(--lm-text-muted);">No programs added yet.</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

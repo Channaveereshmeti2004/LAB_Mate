@@ -1,0 +1,61 @@
+{% extends "admin/_layout.html" %}
+{% block title %}Student Activity — LabMate{% endblock %}
+
+{% block admin_content %}
+<h1 class="h3 fw-bold mb-1">Student Activity Statistics</h1>
+<p class="small mb-4" style="color: var(--lm-text-muted);">Track student engagement, views, completions, and bookmarks across published labs.</p>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-3"><div class="lm-card p-3"><div class="small" style="color: var(--lm-text-muted);">Registered Students</div><div class="h3 fw-bold mb-0 tabular-nums">{{ metrics.students }}</div></div></div>
+  <div class="col-6 col-lg-3"><div class="lm-card p-3"><div class="small" style="color: var(--lm-text-muted);">Program Views</div><div class="h3 fw-bold mb-0 tabular-nums">{{ metrics.views }}</div></div></div>
+  <div class="col-6 col-lg-3"><div class="lm-card p-3"><div class="small" style="color: var(--lm-text-muted);">Completed Labs</div><div class="h3 fw-bold mb-0 text-primary tabular-nums">{{ metrics.completions }}</div></div></div>
+  <div class="col-6 col-lg-3"><div class="lm-card p-3"><div class="small" style="color: var(--lm-text-muted);">Bookmarks Saved</div><div class="h3 fw-bold mb-0 tabular-nums">{{ metrics.bookmarks }}</div></div></div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="lm-card p-4 h-100">
+      <h2 class="h6 fw-bold mb-3">Most Viewed Programs</h2>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+          <thead>
+            <tr class="small" style="color: var(--lm-text-muted);">
+              <th>Program</th>
+              <th class="text-end">Views</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for prog, count in popular_programs %}
+              <tr>
+                <td class="small">
+                  <div class="fw-semibold">{{ prog.subject.subject_code }} Exp {{ prog.experiment_number }}: {{ prog.title }}</div>
+                </td>
+                <td class="text-end tabular-nums fw-semibold">{{ count }}</td>
+              </tr>
+            {% else %}
+              <tr><td colspan="2" class="small text-center py-3">No view data yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="lm-card p-4 h-100">
+      <h2 class="h6 fw-bold mb-3">Recent Student Views</h2>
+      <div class="d-flex flex-column gap-2">
+        {% for view in recent_views %}
+          <div class="p-2 rounded lm-surface-muted small d-flex justify-content-between gap-2">
+            <div>
+              <strong>{{ view.student.name }}</strong> viewed Exp {{ view.program.experiment_number }} ({{ view.program.subject.subject_code }})
+            </div>
+            <span class="tabular-nums" style="color: var(--lm-text-muted);">{{ view.viewed_at.strftime('%Y-%m-%d %H:%M') }}</span>
+          </div>
+        {% else %}
+          <p class="small mb-0" style="color: var(--lm-text-muted);">No recent student activity recorded.</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

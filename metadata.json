@@ -1,0 +1,6 @@
+{
+  "name": "LabMate",
+  "description": "College Lab Learning & Program Management Platform — learn every lab program and understand every line.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

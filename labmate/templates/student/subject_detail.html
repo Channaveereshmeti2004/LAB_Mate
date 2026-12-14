@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}{{ subject.subject_name }} — LabMate{% endblock %}
+
+{% block content %}
+<div class="container-xl py-4">
+  <div class="mb-3">
+    <a href="{{ url_for('student.subjects') }}" class="small text-decoration-none">
+      <i class="fa-solid fa-arrow-left me-1"></i>Back to Subjects
+    </a>
+  </div>
+
+  <div class="lm-card p-4 mb-4">
+    <div class="small mb-1" style="color: var(--lm-text-muted);">
+      {{ subject.subject_code }} &middot; {{ subject.semester }} &middot; {{ subject.department }} &middot; {{ subject.academic_year }}
+    </div>
+    <h1 class="h2 fw-bold mb-2">{{ subject.subject_name }}</h1>
+    <p class="mb-3" style="color: var(--lm-text-muted); max-width: 54rem;">{{ subject.description }}</p>
+    <div class="small fw-semibold tabular-nums">
+      {{ subject.published_count }} Published &middot; {{ subject.coming_soon_count }} Coming Soon &middot; {{ programs|length }} Total Experiments
+    </div>
+  </div>
+
+  <div class="row g-3">
+    {% for program in programs %}
+      {% set is_done = program.id in completed_ids %}
+      {% set is_saved = program.id in bookmarked_ids %}
+      <div class="col-md-6 col-lg-4">
+        <div class="lm-card {% if program.status == 'Published' %}lm-card-hover{% endif %} p-4 h-100 d-flex flex-column">
+          <div class="d-flex align-items-center justify-content-between mb-2">
+            <span class="small fw-bold text-primary tabular-nums">Experiment {{ program.experiment_number }}</span>
+            {% if is_done %}
+              <span class="lm-status lm-status-completed"><i class="fa-solid fa-circle-check"></i>Completed</span>
+            {% elif program.status == 'Published' %}
+              <span class="lm-status lm-status-published"><i class="fa-solid fa-check"></i>Published</span>
+            {% else %}
+              <span class="lm-status lm-status-coming-soon"><i class="fa-regular fa-clock"></i>Coming Soon</span>
+            {% endif %}
+          </div>
+
+          <h2 class="h6 fw-bold mb-2">{{ program.title }}</h2>
+          <p class="small flex-grow-1 mb-3" style="color: var(--lm-text-muted);">
+            {{ program.aim[:130] }}{% if program.aim|length > 130 %}...{% endif %}
+          </p>
+
+          <div class="d-flex align-items-center justify-content-between pt-3 border-top" style="border-color: var(--lm-border) !important;">
+            <span class="small lm-mono" style="color: var(--lm-text-muted);">
+              {{ program.programming_language }}
+              {% if is_saved %}&middot; <i class="fa-solid fa-bookmark text-primary"></i>{% endif %}
+            </span>
+            {% if program.status == 'Published' %}
+              <a href="{{ url_for('programs.view_program', program_id=program.id) }}" class="btn btn-primary btn-sm">
+                Learn Program
+              </a>
+            {% else %}
+              <button type="button" class="btn btn-outline-secondary btn-sm" disabled>
+                Coming Soon
+              </button>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    {% else %}
+      <div class="col-12">
+        <div class="lm-card p-5 text-center small" style="color: var(--lm-text-muted);">
+          No experiments have been added to this subject yet.
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

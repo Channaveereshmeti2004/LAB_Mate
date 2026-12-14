@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Subjects — LabMate{% endblock %}
+
+{% block content %}
+<div class="container-xl py-4">
+  <div class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-4">
+    <div>
+      <h1 class="h3 fw-bold mb-1">Laboratory Subjects</h1>
+      <p class="small mb-0" style="color: var(--lm-text-muted);">Filter subjects by college department and semester.</p>
+    </div>
+    <a href="{{ url_for('student.search') }}" class="btn btn-outline-primary btn-sm">
+      <i class="fa-solid fa-magnifying-glass me-1"></i>Search Programs
+    </a>
+  </div>
+
+  <form method="GET" class="lm-card p-3 mb-4 row g-2 align-items-end">
+    <div class="col-md-5">
+      <label class="form-label small fw-semibold mb-1">Department</label>
+      <select name="department" class="form-select form-select-sm" onchange="this.form.submit()">
+        <option value="">All Departments</option>
+        {% for dept in departments %}
+          <option value="{{ dept }}" {% if selected_department == dept %}selected{% endif %}>{{ dept }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-4">
+      <label class="form-label small fw-semibold mb-1">Semester</label>
+      <select name="semester" class="form-select form-select-sm" onchange="this.form.submit()">
+        <option value="">All Semesters</option>
+        {% for sem in semesters %}
+          <option value="{{ sem }}" {% if selected_semester == sem %}selected{% endif %}>{{ sem }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3 d-flex justify-content-md-end">
+      <a href="{{ url_for('student.subjects') }}" class="btn btn-outline-secondary btn-sm">Reset Filters</a>
+    </div>
+  </form>
+
+  <div class="row g-4">
+    {% for subject in subjects %}
+      <div class="col-md-6 col-lg-4">
+        <div class="lm-card lm-card-hover p-4 h-100 d-flex flex-column">
+          {% if subject.image_filename %}
+            <img src="{{ url_for('programs.serve_uploaded_image', filename=subject.image_filename) }}"
+                 alt="{{ subject.subject_name }}"
+                 class="img-fluid rounded mb-3"
+                 style="height: 150px; width: 100%; object-fit: cover;" />
+          {% endif %}
+          <div class="small mb-1" style="color: var(--lm-text-muted);">
+            {{ subject.subject_code }} &middot; {{ subject.department }} &middot; {{ subject.semester }}
+          </div>
+          <h2 class="h5 fw-bold mb-2">{{ subject.subject_name }}</h2>
+          <p class="small flex-grow-1 mb-3" style="color: var(--lm-text-muted);">{{ subject.description }}</p>
+          <div class="d-flex align-items-center justify-content-between pt-3 border-top" style="border-color: var(--lm-border) !important;">
+            <span class="small tabular-nums" style="color: var(--lm-text-muted);">
+              {{ subject.published_count }} published &middot; {{ subject.student_visible_count }} total
+            </span>
+            <a href="{{ url_for('student.subject_detail', subject_id=subject.id) }}" class="btn btn-primary btn-sm">View Subject</a>
+          </div>
+        </div>
+      </div>
+    {% else %}
+      <div class="col-12">
+        <div class="lm-card p-5 text-center small" style="color: var(--lm-text-muted);">No active subjects match these filters.</div>
+      </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

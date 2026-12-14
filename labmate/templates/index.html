@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+{% block title %}LabMate — Learn Every Lab Program. Understand Every Line.{% endblock %}
+
+{% block content %}
+<section class="py-5 border-bottom" style="border-color: var(--lm-border) !important;">
+  <div class="container-xl py-4">
+    <div class="row align-items-center g-5">
+      <div class="col-lg-7">
+        <h1 class="display-4 fw-bold mb-3" style="text-wrap: balance;">
+          Learn Every Lab Program. Understand Every Line.
+        </h1>
+        <p class="fs-5 mb-4" style="color: var(--lm-text-muted); max-width: 38rem;">
+          One platform for all your college laboratory programs. Learn, practice, and understand every experiment step by step.
+        </p>
+        <div class="d-flex flex-wrap gap-3">
+          <a href="{{ url_for('student.subjects') }}" class="btn btn-primary btn-lg px-4 fw-semibold">
+            Explore Labs
+          </a>
+          <a href="{{ url_for('auth.login') }}" class="btn btn-outline-secondary btn-lg px-4 fw-semibold">
+            Faculty Login
+          </a>
+        </div>
+      </div>
+      <div class="col-lg-5">
+        <div class="lm-code-shell">
+          <div class="lm-code-toolbar">
+            <span class="lm-mono text-slate-300">binary_search.c</span>
+            <span class="text-info">Interactive Line Breakdown</span>
+          </div>
+          <div class="p-3 lm-mono small" style="line-height: 1.7;">
+            <div><span class="text-secondary me-3">1</span>int mid = low + (high - low) / 2;</div>
+            <div class="px-2 py-1 my-1 rounded" style="background: rgba(59,130,246,0.22);">
+              <span class="text-secondary me-3">2</span>if (arr[mid] == key) return mid;
+            </div>
+            <div><span class="text-secondary me-3">3</span>if (arr[mid] &lt; key) low = mid + 1;</div>
+            <hr class="border-secondary my-2" />
+            <div class="text-light small" style="font-family: 'DM Sans', sans-serif;">
+              <strong>Line 2 Explanation:</strong> Compares the middle element with the search key and returns its index immediately on a match.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="py-5">
+  <div class="container-xl">
+    <div class="d-flex flex-wrap align-items-end justify-content-between mb-4 gap-3">
+      <div>
+        <h2 class="h3 fw-bold mb-1">Available Lab Subjects</h2>
+        <p class="mb-0" style="color: var(--lm-text-muted);">
+          Dynamically managed by college faculty across semesters and departments.
+        </p>
+      </div>
+      <a href="{{ url_for('student.search') }}" class="btn btn-outline-primary btn-sm">
+        <i class="fa-solid fa-magnifying-glass me-1"></i>Search All Programs
+      </a>
+    </div>
+
+    {% if subjects %}
+      <div class="row g-4">
+        {% for subject in subjects %}
+          <div class="col-md-6 col-lg-4">
+            <div class="lm-card lm-card-hover h-100 p-4 d-flex flex-column">
+              <div class="small mb-2" style="color: var(--lm-text-muted);">
+                {{ subject.subject_code }} &middot; {{ subject.semester }} &middot; {{ subject.department }}
+              </div>
+              <h3 class="h5 fw-bold mb-2">{{ subject.subject_name }}</h3>
+              <p class="small flex-grow-1 mb-3" style="color: var(--lm-text-muted);">
+                {{ subject.description[:150] }}{% if subject.description|length > 150 %}...{% endif %}
+              </p>
+              <div class="d-flex align-items-center justify-content-between pt-3 border-top" style="border-color: var(--lm-border) !important;">
+                <span class="small tabular-nums" style="color: var(--lm-text-muted);">
+                  {{ subject.published_count }} published &middot; {{ subject.student_visible_count }} total
+                </span>
+                <a href="{{ url_for('student.subject_detail', subject_id=subject.id) }}" class="btn btn-sm btn-primary">
+                  View Subject
+                </a>
+              </div>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="lm-card p-5 text-center">
+        <p class="mb-2 fw-semibold">No active lab subjects yet.</p>
+        <p class="small mb-0" style="color: var(--lm-text-muted);">Faculty members can create subjects from the Faculty Dashboard.</p>
+      </div>
+    {% endif %}
+  </div>
+</section>
+
+<section class="py-5 border-top" style="border-color: var(--lm-border) !important;">
+  <div class="container-xl">
+    <h2 class="h3 fw-bold mb-4">Platform Features</h2>
+    <div class="row g-4">
+      <div class="col-md-4">
+        <div class="lm-card p-4 h-100">
+          <h3 class="h6 fw-bold mb-2">Line-by-Line Code Walkthroughs</h3>
+          <p class="small mb-0" style="color: var(--lm-text-muted);">
+            Click any explanation block to highlight exact source lines in the code viewer, supporting single lines and multi-line ranges.
+          </p>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="lm-card p-4 h-100">
+          <h3 class="h6 fw-bold mb-2">Faculty Curriculum Control</h3>
+          <p class="small mb-0" style="color: var(--lm-text-muted);">
+            Create unlimited subjects, upload reference PDFs, publish completed labs, and mark upcoming experiments as Coming Soon.
+          </p>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="lm-card p-4 h-100">
+          <h3 class="h6 fw-bold mb-2">Progress, Bookmarks &amp; PDF Export</h3>
+          <p class="small mb-0" style="color: var(--lm-text-muted);">
+            Students bookmark key programs, mark completed experiments, copy or download source code, and export study sheets to PDF.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="py-5 border-top" style="border-color: var(--lm-border) !important;">
+  <div class="container-xl">
+    <h2 class="h3 fw-bold mb-4">How It Works</h2>
+    <div class="row g-4">
+      <div class="col-md-4">
+        <div class="lm-surface-muted p-4 h-100">
+          <div class="fw-bold text-primary mb-2 tabular-nums">01. Organize Subjects</div>
+          <p class="small mb-0" style="color: var(--lm-text-muted);">
+            Faculty set up department lab subjects with course codes, semesters, and academic years without touching code.
+          </p>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="lm-surface-muted p-4 h-100">
+          <div class="fw-bold text-primary mb-2 tabular-nums">02. Publish Experiments</div>
+          <p class="small mb-0" style="color: var(--lm-text-muted);">
+            Add aims, algorithms, source code, line-by-line notes, expected outputs, complexity analysis, and reference PDFs.
+          </p>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="lm-surface-muted p-4 h-100">
+          <div class="fw-bold text-primary mb-2 tabular-nums">03. Learn Step by Step</div>
+          <p class="small mb-0" style="color: var(--lm-text-muted);">
+            Students search across subjects, study interactive line explanations, track lab completion, and prepare for practical exams.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

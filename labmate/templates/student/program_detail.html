@@ -1,0 +1,253 @@
+{% extends "base.html" %}
+{% block title %}Exp {{ program.experiment_number }}: {{ program.title }} — LabMate{% endblock %}
+
+{% block content %}
+<div class="container-xl py-4">
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3 no-print">
+    <a href="{{ url_for('student.subject_detail', subject_id=program.subject_id) }}" class="small text-decoration-none">
+      <i class="fa-solid fa-arrow-left me-1"></i>Back to {{ program.subject.subject_name }}
+    </a>
+    <div class="d-flex flex-wrap gap-2">
+      <button type="button" onclick="window.print()" class="btn btn-outline-secondary btn-sm">
+        <i class="fa-solid fa-print me-1"></i>Print
+      </button>
+      <a href="{{ url_for('programs.download_pdf', program_id=program.id) }}" class="btn btn-outline-secondary btn-sm">
+        <i class="fa-solid fa-file-pdf me-1"></i>Download PDF
+      </a>
+      <a href="{{ url_for('programs.download_code', program_id=program.id) }}" class="btn btn-outline-primary btn-sm">
+        <i class="fa-solid fa-download me-1"></i>Download Code
+      </a>
+    </div>
+  </div>
+
+  <!-- SECTION 1: PROGRAM INFORMATION -->
+  <section class="lm-card p-4 mb-4">
+    <div class="small mb-2" style="color: var(--lm-text-muted);">
+      {{ program.subject.subject_code }} &middot; {{ program.subject.department }} &middot; Experiment {{ program.experiment_number }} &middot; {{ program.programming_language }}
+    </div>
+    <h1 class="h2 fw-bold mb-3">{{ program.title }}</h1>
+
+    <div class="row g-4">
+      <div class="col-md-6">
+        <h2 class="h6 fw-bold mb-1">Aim</h2>
+        <p class="small mb-0" style="color: var(--lm-text-muted);">{{ program.aim }}</p>
+      </div>
+      <div class="col-md-6">
+        <h2 class="h6 fw-bold mb-1">Problem Statement</h2>
+        <p class="small mb-0" style="color: var(--lm-text-muted);">{{ program.problem_statement }}</p>
+      </div>
+    </div>
+
+    {% if program.reference_file %}
+      <div class="mt-3 pt-3 border-top" style="border-color: var(--lm-border) !important;">
+        <a href="{{ url_for('programs.download_reference_pdf', program_id=program.id) }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary">
+          <i class="fa-solid fa-file-lines me-1"></i>View Faculty Reference PDF
+        </a>
+      </div>
+    {% endif %}
+  </section>
+
+  <!-- SECTION 2: ALGORITHM -->
+  <section class="lm-card p-4 mb-4">
+    <h2 class="h5 fw-bold mb-3">Algorithm</h2>
+    <ol class="mb-0 ps-3 d-flex flex-column gap-2">
+      {% for step in algorithm_steps %}
+        <li class="small">{{ step }}</li>
+      {% endfor %}
+    </ol>
+  </section>
+
+  <!-- SECTION 3 & 4: SOURCE CODE + LINE-BY-LINE EXPLANATION -->
+  <section class="row g-4 mb-4">
+    <div class="col-lg-7">
+      <div class="lm-code-shell h-100">
+        <div class="lm-code-toolbar">
+          <span class="lm-mono">{{ program.subject.subject_code|lower }}_exp{{ program.experiment_number }} ({{ program.programming_language }})</span>
+          <div class="d-flex gap-2 no-print">
+            <button id="copyCodeBtn" type="button" class="btn btn-sm btn-outline-light py-0 px-2">
+              <i class="fa-regular fa-copy me-1"></i>Copy Code
+            </button>
+            <a href="{{ url_for('programs.download_code', program_id=program.id) }}" class="btn btn-sm btn-outline-light py-0 px-2">
+              <i class="fa-solid fa-download me-1"></i>Download
+            </a>
+          </div>
+        </div>
+        <textarea id="rawSourceCode" class="d-none" aria-hidden="true">{{ program.source_code }}</textarea>
+        <div class="table-responsive">
+          <table class="lm-code-table">
+            <tbody>
+              {% for line in code_lines %}
+                <tr class="lm-code-line" data-line="{{ loop.index }}">
+                  <td class="lm-line-num tabular-nums">{{ loop.index }}</td>
+                  <td class="lm-line-code">{{ line }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-5">
+      <div class="lm-card p-4 h-100">
+        <h2 class="h5 fw-bold mb-1">Line-by-Line Explanation</h2>
+        <p class="small mb-3" style="color: var(--lm-text-muted);">
+          Hover or click any explanation block to highlight the corresponding source code lines.
+        </p>
+
+        <div class="d-flex flex-column gap-3">
+          {% for exp in program.explanations %}
+            <div class="lm-exp-card" data-start-line="{{ exp.start_line }}" data-end-line="{{ exp.end_line }}">
+              <div class="small fw-bold text-primary lm-mono mb-1 tabular-nums">
+                {% if exp.start_line == exp.end_line %}
+                  Line {{ exp.start_line }}
+                {% else %}
+                  Lines {{ exp.start_line }}–{{ exp.end_line }}
+                {% endif %}
+              </div>
+              <pre class="lm-mono small p-2 rounded mb-2" style="background: var(--lm-surface-muted); overflow-x: auto;">{% for ln in range(exp.start_line, exp.end_line + 1) %}{% if ln <= code_lines|length %}{{ code_lines[ln - 1] }}{% if not loop.last %}
+{% endif %}{% endif %}{% endfor %}</pre>
+              <p class="small mb-0">{{ exp.explanation }}</p>
+            </div>
+          {% else %}
+            <p class="small mb-0" style="color: var(--lm-text-muted);">No line explanations added yet.</p>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- DEEP DIVE: VARIABLES, LOOPS, EXECUTION WALKTHROUGH -->
+  {% if program.variables_and_functions or program.loops_and_conditions or program.execution_walkthrough %}
+    <section class="lm-card p-4 mb-4">
+      <h2 class="h5 fw-bold mb-3">Code Structure &amp; Execution Walkthrough</h2>
+      <div class="row g-4">
+        {% if program.variables_and_functions %}
+          <div class="col-md-6">
+            <h3 class="h6 fw-bold mb-1">Variables &amp; Functions</h3>
+            <p class="small mb-0" style="color: var(--lm-text-muted); white-space: pre-line;">{{ program.variables_and_functions }}</p>
+          </div>
+        {% endif %}
+        {% if program.loops_and_conditions %}
+          <div class="col-md-6">
+            <h3 class="h6 fw-bold mb-1">Loops &amp; Conditions</h3>
+            <p class="small mb-0" style="color: var(--lm-text-muted); white-space: pre-line;">{{ program.loops_and_conditions }}</p>
+          </div>
+        {% endif %}
+        {% if program.execution_walkthrough %}
+          <div class="col-12">
+            <h3 class="h6 fw-bold mb-1">Step-by-Step Execution Walkthrough</h3>
+            <p class="small mb-0" style="color: var(--lm-text-muted); white-space: pre-line;">{{ program.execution_walkthrough }}</p>
+          </div>
+        {% endif %}
+      </div>
+    </section>
+  {% endif %}
+
+  <!-- SECTION 5: SAMPLE INPUT & EXPECTED OUTPUT -->
+  <section class="lm-card p-4 mb-4">
+    <h2 class="h5 fw-bold mb-3">Sample Input &amp; Expected Output</h2>
+    {% if program.sample_input %}
+      <div class="mb-3">
+        <div class="small fw-semibold mb-1" style="color: var(--lm-text-muted);">Sample Input</div>
+        <pre class="lm-mono small p-3 rounded lm-surface-muted mb-0">{{ program.sample_input }}</pre>
+      </div>
+    {% endif %}
+    <div class="small fw-semibold mb-1" style="color: var(--lm-text-muted);">Expected Output</div>
+    <div class="lm-terminal">{{ program.expected_output or '(No sample output recorded)' }}</div>
+  </section>
+
+  <!-- SECTION 6: COMPLEXITY ANALYSIS -->
+  <section class="lm-card p-4 mb-4">
+    <h2 class="h5 fw-bold mb-3">Complexity Analysis</h2>
+    <div class="row g-3 mb-3">
+      <div class="col-md-6">
+        <div class="lm-surface-muted p-3 h-100">
+          <div class="small" style="color: var(--lm-text-muted);">Time Complexity</div>
+          <div class="h5 fw-bold lm-mono mb-1 text-primary">{{ program.time_complexity or 'N/A' }}</div>
+          {% if program.time_complexity_reasoning %}
+            <p class="small mb-0" style="color: var(--lm-text-muted);">{{ program.time_complexity_reasoning }}</p>
+          {% endif %}
+        </div>
+      </div>
+      <div class="col-md-6">
+        <div class="lm-surface-muted p-3 h-100">
+          <div class="small" style="color: var(--lm-text-muted);">Space Complexity</div>
+          <div class="h5 fw-bold lm-mono mb-1 text-primary">{{ program.space_complexity or 'N/A' }}</div>
+          {% if program.space_complexity_reasoning %}
+            <p class="small mb-0" style="color: var(--lm-text-muted);">{{ program.space_complexity_reasoning }}</p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+    {% if program.complexity_explanation and not program.time_complexity_reasoning %}
+      <p class="small mb-0" style="color: var(--lm-text-muted);">{{ program.complexity_explanation }}</p>
+    {% endif %}
+    {% if program.additional_notes %}
+      <div class="mt-3 pt-3 border-top" style="border-color: var(--lm-border) !important;">
+        <h3 class="h6 fw-bold mb-1">Additional Notes</h3>
+        <p class="small mb-0" style="color: var(--lm-text-muted);">{{ program.additional_notes }}</p>
+      </div>
+    {% endif %}
+  </section>
+
+  <!-- VIVA QUESTIONS & ANSWERS -->
+  {% if program.viva_questions %}
+    <section class="lm-card p-4 mb-4">
+      <h2 class="h5 fw-bold mb-3">Viva Questions &amp; Answers ({{ program.viva_questions|length }})</h2>
+      <div class="d-flex flex-column gap-3">
+        {% for qa in program.viva_questions %}
+          <div class="lm-surface-muted p-3">
+            <div class="small fw-bold mb-1">Q{{ loop.index }}. {{ qa.question }}</div>
+            <div class="small" style="color: var(--lm-text-muted);">{{ qa.answer }}</div>
+          </div>
+        {% endfor %}
+      </div>
+    </section>
+  {% endif %}
+
+  <!-- SECTION 7: STUDENT LEARNING ACTIONS -->
+  <section class="lm-card p-4 no-print">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+      <div class="d-flex flex-wrap gap-2">
+        {% if current_user %}
+          <form method="POST" action="{{ url_for('programs.toggle_complete', program_id=program.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            <button type="submit" class="btn {% if is_completed %}btn-success{% else %}btn-primary{% endif %} btn-sm">
+              <i class="fa-solid fa-circle-check me-1"></i>
+              {% if is_completed %}Completed{% else %}Mark as Completed{% endif %}
+            </button>
+          </form>
+          <form method="POST" action="{{ url_for('programs.toggle_bookmark', program_id=program.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            <button type="submit" class="btn {% if is_bookmarked %}btn-outline-primary{% else %}btn-outline-secondary{% endif %} btn-sm">
+              <i class="{% if is_bookmarked %}fa-solid{% else %}fa-regular{% endif %} fa-bookmark me-1"></i>
+              {% if is_bookmarked %}Bookmarked{% else %}Bookmark Program{% endif %}
+            </button>
+          </form>
+        {% else %}
+          <a href="{{ url_for('auth.login', next=request.path) }}" class="btn btn-outline-primary btn-sm">
+            Sign in to Bookmark &amp; Track Progress
+          </a>
+        {% endif %}
+      </div>
+
+      <div class="d-flex flex-wrap gap-2">
+        {% if prev_program %}
+          <a href="{{ url_for('programs.view_program', program_id=prev_program.id) }}" class="btn btn-outline-secondary btn-sm">
+            <i class="fa-solid fa-chevron-left me-1"></i>Previous Program
+          </a>
+        {% endif %}
+        <a href="{{ url_for('student.subject_detail', subject_id=program.subject_id) }}" class="btn btn-outline-secondary btn-sm">
+          Back to Subject
+        </a>
+        {% if next_program %}
+          <a href="{{ url_for('programs.view_program', program_id=next_program.id) }}" class="btn btn-primary btn-sm">
+            Next Program<i class="fa-solid fa-chevron-right ms-1"></i>
+          </a>
+        {% endif %}
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}
